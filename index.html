@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dice of Destiny - 運命のサイコロ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- グローバルUI -->
+  <div id="global-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="global-progress-bar"></div>
+  </div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- 星空の背景 -->
+  <div id="stars-bg"></div>
+
+  <main id="app">
+
+    <!-- Stage 0: イントロ -->
+    <section id="stage-intro" class="stage active">
+      <div class="intro-container">
+        
+        <!-- ロゴセクション -->
+        <div class="game-logo-wrapper">
+          <div class="logo-diamond"></div>
+          <h1 class="game-title-main">Dice of Destiny</h1>
+        </div>
+
+        <div class="narrator-bubble">
+          <p id="narrator-text"></p>
+          <span class="cursor-blink">|</span>
+        </div>
+        
+        <div class="intro-buttons" id="intro-buttons" style="display:none">
+          <button id="btn-start-game" class="btn btn-primary btn-glow">体験をはじめる →</button>
+        </div>
+        <p class="safety-note" style="display:none">
+          ※ 参加と中止は完全に自由です。不快感を感じた場合はいつでも中止できます。
+        </p>
+      </div>
+    </section>
+
+    <!-- Stage 2: カード作成 -->
+    <section id="stage-card-creation" class="stage">
+      <div class="stage-container">
+        <div class="stage-header">
+          <h2>大切なものごとをカードにしよう</h2>
+          <p class="stage-description">あなたの人生で大切なもの・人・場所・出来事・目標などを、最低5枚のカードにしてください。</p>
+          <div class="card-count-badge">
+            <span id="card-count-display">0</span> / 25 枚
+          </div>
+        </div>
+
+        <div class="category-tabs" role="tablist" id="category-tabs">
+          <button class="category-tab" role="tab" data-category="item" aria-selected="false">
+            <span class="tab-icon">🎁</span>
+            <span class="tab-label">物品</span>
+          </button>
+          <button class="category-tab" role="tab" data-category="person" aria-selected="false">
+            <span class="tab-icon">👤</span>
+            <span class="tab-label">人物</span>
+          </button>
+          <button class="category-tab" role="tab" data-category="place" aria-selected="false">
+            <span class="tab-icon">🏠</span>
+            <span class="tab-label">場所</span>
+          </button>
+          <button class="category-tab" role="tab" data-category="event" aria-selected="false">
+            <span class="tab-icon">🎉</span>
+            <span class="tab-label">出来事</span>
+          </button>
+          <button class="category-tab" role="tab" data-category="goal" aria-selected="false">
+            <span class="tab-icon">🎯</span>
+            <span class="tab-label">目標</span>
+          </button>
+        </div>
+
+        <div class="card-input-area">
+          <input type="text" id="card-input" placeholder="まずは上のカテゴリを選んでください..." maxlength="30" autocomplete="off" disabled>
+          <button id="btn-add-card" class="btn btn-primary" disabled>+ 追加</button>
+        </div>
+
+        <div class="guide-hints">
+          <p class="hint-text" id="category-hint">カテゴリを選ぶとヒントが表示されます</p>
+        </div>
+
+        <div id="card-grid" class="card-grid" role="list" aria-label="追加したカード"></div>
+
+        <div class="stage-footer">
+          <p id="card-validation-msg" class="validation-msg" aria-live="polite"></p>
+          <button id="btn-to-story" class="btn btn-primary" disabled>ストーリーを書く →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 3: ストーリー作成 -->
+    <section id="stage-story-writing" class="stage">
+      <div class="stage-container">
+        <div class="stage-header">
+          <h2>カードについて物語を書こう</h2>
+          <p class="stage-description">カードがあなたの人生においてどんな意味を持つか、1枚ずつ自由に書いてみましょう。</p>
+        </div>
+
+        <div class="story-card-chips-label">カードをクリックして入力エリアを追加:</div>
+        <div class="card-chips" id="story-card-chips" aria-label="カード一覧"></div>
+
+        <div id="story-inputs-container" class="story-inputs-container">
+          <!-- ここに動的に各カードの入力エリアが追加される -->
+        </div>
+
+        <div class="stage-footer">
+          <div class="story-actions">
+            <button id="btn-add-another-story" class="btn btn-secondary">もう1枚選ぶ</button>
+            <button id="btn-to-mode-select" class="btn btn-primary">次へ進む →</button>
+          </div>
+          <p id="story-validation-msg" class="validation-msg" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 4: モード選択 -->
+    <section id="stage-mode-select" class="stage">
+      <div class="stage-container center-content">
+        <div class="stage-header">
+          <h2>運命のサイコロが始まります</h2>
+          <p class="stage-description">
+            サイコロを振るたびに、あなたの大切なものを手放さなければなりません。<br>
+            最低4回ロールします。モードを選んでください。
+          </p>
+        </div>
+
+        <div class="mode-cards">
+          <div class="mode-card" id="mode-easy" data-mode="easy">
+            <div class="mode-icon">🎲</div>
+            <h3>イージーモード</h3>
+            <div class="mode-loss-range">
+              <span class="loss-num">1〜6枚</span>
+              <span class="loss-desc">/ロール</span>
+            </div>
+            <p class="mode-desc">サイコロの目がそのまま失う枚数になります。</p>
+            <button class="btn btn-primary mode-select-btn" data-mode="easy">このモードで始める</button>
+          </div>
+
+          <div class="mode-card mode-card-hard" id="mode-hard" data-mode="hard">
+            <div class="mode-icon">🔥</div>
+            <h3>ハードモード</h3>
+            <div class="mode-loss-range">
+              <span class="loss-num">3〜8枚</span>
+              <span class="loss-desc">/ロール</span>
+            </div>
+            <p class="mode-desc">サイコロの目に2を加えた枚数を失います。</p>
+            <button class="btn btn-danger mode-select-btn" data-mode="hard">このモードで始める</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 5: サイコロロール -->
+    <section id="stage-dice-rolling" class="stage">
+      <div class="stage-container center-content">
+        <div class="roll-header">
+          <div class="roll-info">
+            <span id="roll-count-display" class="roll-count">ロール 0 / 最低4回</span>
+            <span id="remaining-cards-display" class="remaining-cards">残りカード: 0枚</span>
+          </div>
+        </div>
+
+        <div class="dice-scene">
+          <div id="dice" class="dice">
+            <div class="dice-face front">
+              <div class="dots-layout" data-face="1">
+                <div class="dot center"></div>
+              </div>
+            </div>
+            <div class="dice-face back">
+              <div class="dots-layout" data-face="6">
+                <div class="dot top-left"></div>
+                <div class="dot top-right"></div>
+                <div class="dot mid-left"></div>
+                <div class="dot mid-right"></div>
+                <div class="dot bot-left"></div>
+                <div class="dot bot-right"></div>
+              </div>
+            </div>
+            <div class="dice-face right">
+              <div class="dots-layout" data-face="3">
+                <div class="dot top-right"></div>
+                <div class="dot center"></div>
+                <div class="dot bot-left"></div>
+              </div>
+            </div>
+            <div class="dice-face left">
+              <div class="dots-layout" data-face="4">
+                <div class="dot top-left"></div>
+                <div class="dot top-right"></div>
+                <div class="dot bot-left"></div>
+                <div class="dot bot-right"></div>
+              </div>
+            </div>
+            <div class="dice-face top">
+              <div class="dots-layout" data-face="2">
+                <div class="dot top-right"></div>
+                <div class="dot bot-left"></div>
+              </div>
+            </div>
+            <div class="dice-face bottom">
+              <div class="dots-layout" data-face="5">
+                <div class="dot top-left"></div>
+                <div class="dot top-right"></div>
+                <div class="dot center"></div>
+                <div class="dot bot-left"></div>
+                <div class="dot bot-right"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="roll-result" class="roll-result" aria-live="polite"></div>
+
+        <div class="dice-buttons">
+          <button id="btn-roll-dice" class="btn btn-primary btn-large btn-glow">
+            サイコロを振る 🎲
+          </button>
+          <button id="btn-select-cards" class="btn btn-warning btn-large" style="display:none">
+            失うカードを選ぶ →
+          </button>
+          <button id="btn-to-reflection" class="btn btn-secondary" style="display:none">
+            振り返りへ進む →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 5b: カード選択（喪失） -->
+    <section id="stage-card-selection" class="stage">
+      <div class="stage-container">
+        <div class="stage-header">
+          <h2 id="selection-instruction">カードを選んでください</h2>
+          <div class="selection-progress">
+            <span id="selection-count" class="selection-count">0 / 0</span> 枚選択中
+          </div>
+        </div>
+
+        <p class="selection-guide">選んだカードを手放します。どのカードを失いますか？</p>
+
+        <div id="card-grid-selection" class="card-grid selectable" role="list" aria-label="選択可能なカード"></div>
+
+        <div class="stage-footer">
+          <button id="btn-confirm-loss" class="btn btn-danger btn-large" disabled>
+            選択したカードを手放す
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 6: 振り返り -->
+    <section id="stage-reflection" class="stage">
+      <div class="stage-container">
+        <div class="stage-header">
+          <h2>大切な人へのメッセージ</h2>
+          <p class="stage-description">
+            体験を通じて感じたことを、大切な人へのメッセージとして書いてみましょう。
+          </p>
+        </div>
+
+        <div class="remaining-cards-section">
+          <div class="summary-cards-grid">
+            <div class="summary-cards-column">
+              <p class="remaining-label">あなたの手元に残ったカード:</p>
+              <div id="remaining-card-chips" class="card-chips remaining-chips"></div>
+            </div>
+            <div class="summary-cards-column">
+              <p class="lost-label">あなたが失ったカード:</p>
+              <div id="lost-card-chips" class="card-chips lost-chips"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-form">
+          <label for="recipient-input" class="form-label">メッセージを届けたい人:</label>
+          <input type="text" id="recipient-input" class="form-input"
+            placeholder="名前や関係（例: 家族、友人、未来の自分...）" maxlength="50">
+
+          <label for="message-textarea" class="form-label">メッセージ:</label>
+          <textarea id="message-textarea" rows="7" class="form-textarea"
+            placeholder="今、あなたが伝えたいことを書いてください..."></textarea>
+        </div>
+
+        <div class="stage-footer">
+          <button id="btn-to-ending" class="btn btn-primary btn-large">完了 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 7: エンディング -->
+    <section id="stage-ending" class="stage">
+      <div class="ending-container">
+        <div class="ending-quote-wrap">
+          <blockquote id="ending-message" class="ending-quote"></blockquote>
+        </div>
+
+        <button id="btn-to-complete" class="btn btn-primary btn-large">
+          体験を完了する →
+        </button>
+      </div>
+    </section>
+
+    <!-- Stage 9: 完了 -->
+    <section id="stage-complete" class="stage">
+      <div class="stage-container center-content">
+        <div class="complete-icon">✨</div>
+        <h2>ご体験ありがとうございました</h2>
+        <p class="stage-description">
+          「Dice of Destiny」をご体験いただいたことに感謝します。<br>
+          この体験が、あなたの日常をより豊かにするきっかけになれば幸いです。
+        </p>
+
+        <div class="complete-actions">
+          <button id="btn-export" class="btn btn-secondary">データをダウンロード (CSV)</button>
+          <button id="btn-restart" class="btn btn-outline">もう一度プレイ</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JavaScript モジュール（キャッシュ回避のため一時的にバージョン付与） -->
+  <script src="data/questions.js?v=2"></script>
+  <script src="modules/stateManager.js?v=2"></script>
+  <script src="modules/cardManager.js?v=2"></script>
+  <script src="modules/diceEngine.js?v=2"></script>
+  <script src="modules/surveyManager.js?v=2"></script>
+  <script src="modules/uiController.js?v=2"></script>
+  <script src="modules/script.js?v=2"></script>
+</body>
+</html>
